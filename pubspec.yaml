@@ -1,0 +1,23 @@
+name: pocket_linux
+description: Experimental local ARM64 Linux terminal for Android.
+homepage: https://github.com/0ljc0/pocket-linux-cli
+repository: https://github.com/0ljc0/pocket-linux-cli
+issue_tracker: https://github.com/0ljc0/pocket-linux-cli/issues
+publish_to: none
+version: 0.2.0-rc.1+21
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  xterm: 4.0.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

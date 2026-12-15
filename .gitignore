@@ -1,0 +1,79 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Private signing, credentials and device data
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pass
+*.apk
+*.aab
+*.apks
+.env
+.env.*
+!.env.example
+key.properties
+local.properties
+signing*/
+private*/
+**/state.json
+**/login.json
+**/code.png
+**/pocket-wechat/
+**/new-login/
+**/diagnostics/
+**/__pycache__/
+# Local runtime resources — never stage these
+/android/app/src/main/assets/ubuntu-arm64.tgz
+/android/app/src/main/assets/wechat-arm64
+/android/app/src/main/assets/cacert.pem
+/android/app/src/main/jniLibs/arm64-v8a/*.so
+/android/gradle/wrapper/gradle-wrapper.jar
+/third_party/*.tar.gz
+/runtime-local/
+*.zip

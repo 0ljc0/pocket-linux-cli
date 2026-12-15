@@ -1,0 +1,30 @@
+{
+  "baseline": "0.2.0-rc.1",
+  "files": [
+    {
+      "path": "android/app/src/main/assets/ubuntu-arm64.tgz",
+      "sha256": "cb94a51a350318b7bf3cf270ad601a4e10635e182e6047eb0e42d47e9e20cc60",
+      "size": 30398762
+    },
+    {
+      "path": "android/app/src/main/assets/wechat-arm64",
+      "sha256": "2b5fb10b352e6c38a6272896cd87c48480a179365e346041fb0412a52a77ffb4",
+      "size": 9961632
+    },
+    {
+      "path": "android/app/src/main/assets/cacert.pem",
+      "sha256": "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12",
+      "size": 189475
+    },
+    {
+      "path": "android/app/src/main/jniLibs/arm64-v8a/libpocket_proot.so",
+      "sha256": "e4f3cf307474fdd64d4609f72f2eca379924edbf7dfd1592b33f78296cfaad0b",
+      "size": 280880
+    },
+    {
+      "path": "android/app/src/main/jniLibs/arm64-v8a/libpocket_loader.so",
+      "sha256": "2ce60d6548f5abdd0656b3042f26ba250779b38b47a8c0968ef4832a6b55df95",
+      "size": 18544
+    }
+  ]
+}

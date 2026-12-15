@@ -1,0 +1,2 @@
+-keep class com.pocketlinux.pocket_linux.Pty { *; }
+-keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }

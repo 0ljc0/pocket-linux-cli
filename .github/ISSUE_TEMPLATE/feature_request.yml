@@ -1,0 +1,16 @@
+name: Feature request / 功能建议
+description: Suggest a focused improvement.
+title: '[Feature] '
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / 当前问题
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed improvement / 建议方案
+    validations:
+      required: true
