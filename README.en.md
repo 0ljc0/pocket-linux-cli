@@ -131,7 +131,7 @@ therefore does not claim compatibility with all Android devices or
 complete coverage of every feature.
 
 -   [Physical-device test report](docs/TEST_REPORT.md)
--   [Historical acceptance record](ACCEPTANCE.md)
+ -   [Test report](docs/TEST_REPORT.md)
 -   [Changelog](CHANGELOG.md)
 -   [Roadmap](docs/ROADMAP.md)
 

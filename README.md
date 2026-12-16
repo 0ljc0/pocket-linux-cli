@@ -114,7 +114,7 @@ flowchart TD
 Android 设备或全部功能场景。
 
 -   [真机验证报告](docs/TEST_REPORT.md)
--   [历史验收记录](ACCEPTANCE.md)
+-   [测试报告](docs/TEST_REPORT.md)
 -   [版本更新日志](CHANGELOG.md)
 -   [后续开发计划](docs/ROADMAP.md)
 

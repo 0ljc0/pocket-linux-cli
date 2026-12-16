@@ -93,52 +93,12 @@ Android ARM64 同一测试目录，10 个独立测试进程，原逻辑和优化
 2. 右上角“更多操作” → “查看诊断” → “复制诊断”或导出。每轮结束立即保存一份文本。只保留本进程最近五条，强制停止会清空当前统计。
 3. 冷启动每轮保留应用数据，强行停止实验版，再点击图标。后台恢复每轮保留未发送的草稿，按 Home 后再点图标。每组建议 20 轮，固定设备、网络和待同步消息量。网络错误、重扫、系统回收另分组并报告数量。
 4. 用外部录像核对真实点击至可操作帧。应用内 `to_chat_frame` 是近似值，冷启起点为 Android 的进程启动请求或进程启动时刻，恢复从 Activity 重启或重建开始。首次确认需要可见的会话列表标记、至少 64×18 的终端、Flutter 帧已提交且原生输入通道可写。闪屏出现和备用屏幕切换不会单独判定为完成。
-5. 普通缓存命中的成功样本检查 `scene=cold result=frame proot=2 read=1 hit=1 qr=0`。恢复样本检查 `scene=resume result=frame proot=0 read=0`。各条件在同一行中分布。用分支包附带的 `startup_stats.py` 汇总每个文件的最新一条记录，分别查看 P50、P95 和未计入的分组。
+5. 普通缓存命中的成功样本检查 `scene=cold result=frame proot=2 read=1 hit=1 qr=0`。恢复样本检查 `scene=resume result=frame proot=0 read=0`。各条件在同一行中分布。用 `startup_stats.py` 汇总每个文件的最新一条记录，分别查看 P50、P95 和未计入的分组。
 6. 在测试账号上依次核对主手机撤销授权、断网恢复、编号消息多批次到达、重启后去重、手动修复、注销再登录。升级验收采用可替换旧版的单独设备或测试环境。加入扫码时间的首次启动应单列。
 
 **诊断读法**　`environment` 含文件检查，`sha256` 仅统计摘要计算。`proot.spawn` 是所有 JNI 创建调用累计，`first_byte.*` 到首段输出。`login.local` 统计本地查找，`login.qr_wait` 含人工等待，`login.confirm` 统计扫码后校验。现有账号的上游验证、联网与同步合并在 `sync.read`，当前不拆分服务器认证与首批消息耗时。`tui.tty` 到备用屏幕，`tui.frame` 到聊天帧，`to_chat_frame` 从本轮起点计时。APP 在 Activity 创建时提前启动唯一工作线程，同一会话返回前台时只请求新的帧确认，不重跑环境准备或前置同步。
 
-## 6　修改文件清单与分支
-
-[原仓库](https://github.com/0ljc0/pocket-linux-cli) 的本地 `main` 和获取时的 `origin/main` 均为 `55692746b6ab2f9cba2048269f7611478464cb45`。修改仅位于本地 `experimental/fast-start`。远程创建分支请求返回 HTTP 403，未向 GitHub 推送或发布。随附 Git bundle、3 个提交的补丁和原始分组计时数据。bundle 已在新目录独立克隆并核对提交。
-
-| 提交 | 用途 |
-| --- | --- |
-| `abdb92d` | 先为原逻辑增加计时，用作对照 |
-| `34635e6` | 启动逻辑、完整性检查、版本标识和两个 Release 构建所用的应用代码 |
-| `8190d4d` | 补齐测试、诊断统计和文档。与 APK 构建时的生产代码一致 |
-
-相对基线共 25 个文件，新增 1170 行，删除 81 行。以下路径相对于仓库根目录。
-
-| 操作 | 文件 | 主要修改 |
-| --- | --- | --- |
-| 修改 | `README.en.md` | 英文入口与基线状态 |
-| 修改 | `README.md` | 中文实验分支入口，区分新旧验收 |
-| 修改 | `android/.gitignore` | 忽略 Kotlin 本机构建目录 |
-| 修改 | `android/app/src/main/AndroidManifest.xml` | 实验版名称标识，保留原权限 |
-| 新增 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/BootPolicy.kt` | 场景判定、缓存复用与同步错误分类 |
-| 修改 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/CliEnvironment.kt` | 摘要、文件与链接检查，验证记录，终端能力和本地资料查找 |
-| 修改 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/CliRuntime.kt` | 提前准备、单会话复用、诊断、失效与帧确认 |
-| 修改 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/CliSession.kt` | 进程与同步计时、控制探测次数、登录和 TUI 流程 |
-| 修改 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/MainActivity.kt` | 启动与回前台入口，成帧上报与诊断输出 |
-| 新增 | `android/app/src/main/kotlin/com/pocketlinux/pocket_linux/StartupTrace.kt` | 单调时钟、分段累积、场景及次数 |
-| 新增 | `checks/ImageRegression.java` | 用 APK 资源验证首次、单字节损坏和修复 |
-| 新增 | `checks/OfflineRegression.java` | 合成会话、离线 PRoot TUI 与退出回归 |
-| 新增 | `checks/PolicyTest.java` | 缓存、错误分支和时钟断言 |
-| 修改 | `checks/RuntimeProbe.java` | 预热与重复测量、旧环境和离线检查 |
-| 修改 | `checks/android-runtime.sh` | 编译与运行隔离的 Android 组件测试 |
-| 新增 | `checks/bench_cli.py` | 两种终端模式交替基准与异常状态检查 |
-| 新增 | `checks/boot-policy.sh` | 运行 Release 字节码策略测试 |
-| 修改 | `checks/offline_pty.py` | 真彩色、终端查询、输入与退出验证 |
-| 新增 | `checks/startup_stats.py` | 本地统计有效真机样本，单列排除项 |
-| 新增 | `checks/test_startup_stats.py` | 诊断选择、过期、失败和扫码样本测试 |
-| 新增 | `docs/FAST_START.md` | 构建、诊断字段和手机验收流程 |
-| 修改 | `lib/main.dart` | 前台会话帧确认、恢复与旧事件保护 |
-| 修改 | `lib/pairing.dart` | 准确显示校验与同步阶段 |
-| 修改 | `pubspec.yaml` | 更新应用版本和构建号 |
-| 修改 | `test/cli_test.dart` | 恢复、旧帧与修复确认测试 |
-
-## 7　构建和文件核验
+## 6　构建和文件核验
 
 Android ARM64，minSdk 24，targetSdk 36，Flutter 3.44.4，Dart 3.12.2，JDK 17，Android SDK 36，NDK 28.2.13676358，Gradle 9.1.0。两包均执行 assembleRelease 并以原版签名证书通过 apksigner 验证。与旧包对比，Ubuntu 归档、微信 CLI、CA、桌面脚本、PRoot、加载器和 PTY 共 7 项字节一致。APK 中未发现测试账号文件、私钥库或密码文件。
 
@@ -149,8 +109,3 @@ Android ARM64，minSdk 24，targetSdk 36，Flutter 3.44.4，Dart 3.12.2，JDK 17
 | 原版 RC1（保留，仅列校验值） | 41986501 | `2a65593042280b8ee69cf919f6328831291d9b8d4f39ef49c63c9fae08c7cb61` |
 | Terminal-WeChat-0.2.0-fast.1-side-arm64.apk | 41997205 | `3449eae7f334430a836230a61b235a29a9f56896ab9a5c55b95f45c85a3a565d` |
 | Terminal-WeChat-0.2.0-fast.1-upgrade-arm64.apk | 41997201 | `7b30bbca432c33927b33009a209eaa7e6b03fb0caee1c8f9356de94d3b9cb9d7` |
-| Terminal-WeChat-fast-start-branch.zip | 216161 | `76f6cf73558df20f9da4f4f8dc0ee42bb5fb60eb555b30df7ab7f915614d6340` |
-
-附带的分支包中，README.md 介绍导入方法，FAST_START.md 提供诊断字段和复测步骤，evidence 目录保存逐轮 CSV、自动化检查摘要与两个 APK 的校验结果。应用运行资源仍按原仓库的独立导入规则管理。构建签名材料没有随分支交付。
-
-[构建、真机计时及验收步骤](FAST_START_GUIDE.md)

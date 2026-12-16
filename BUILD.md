@@ -58,6 +58,6 @@ bash checks/check-image.sh
 python3 checks/offline_pty.py
 ```
 
-第二项需 ARM64 Linux 或 `qemu-aarch64`，只使用虚构离线账号。`scripts/verify-cli.sh` 用于已获授权的上游副本复建比较；`checks/android-runtime.sh` 仅用于干净的 ARM64 Android 模拟器。历史结果见 [ACCEPTANCE.md](ACCEPTANCE.md)，不代表本次重新验证。
+第二项需 ARM64 Linux 或 `qemu-aarch64`，只使用虚构离线账号。`scripts/verify-cli.sh` 用于已获授权的上游副本复建比较；`checks/android-runtime.sh` 仅用于干净的 ARM64 Android 模拟器。历史结果见 [测试报告](docs/TEST_REPORT.md)，不代表本次重新验证。
 
 发布 APK 需完成 [发布清单](docs/RELEASE_CHECKLIST.md)；CLI 的 APK 再分发许可已取得，但其他运行组件义务、签名和验收尚需核对。按 [APK 发布指南](docs/APK_RELEASE.md) 准备独立 Release 资产。

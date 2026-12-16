@@ -11,3 +11,13 @@ Copyright © 2026 0ljc0（仅限有权授权的项目自有内容）。
 ## 上游项目致谢 / Upstream credits
 
 - [Kevin Wang (kevmo314)](https://github.com/kevmo314) and the [wechat-cli contributors](https://github.com/kevmo314/wechat-cli): authors of the integrated Linux ARM64 CLI, not co-authors of Pocket Linux CLI. 特别感谢 Kevin 于 2026-12-15 同意本项目 APK 的再分发请求；[授权记录](docs/PERMISSIONS.md)。
+
+## 维护者 / Maintainers
+
+- 项目维护者：[@0ljc0](https://github.com/0ljc0)
+- 项目仓库：[https://github.com/0ljc0/pocket-linux-cli](https://github.com/0ljc0/pocket-linux-cli)
+- 问题反馈：[Issues](https://github.com/0ljc0/pocket-linux-cli/issues)
+- 外部贡献：[Pull Requests](https://github.com/0ljc0/pocket-linux-cli/pulls)，按 [贡献指南](CONTRIBUTING.md) 审核。
+- 安全问题：按 [安全政策](SECURITY.md) 使用私密渠道。
+
+个人邮箱不公开。维护者负责代码审查、版本管理、发布及社区管理，不承诺固定响应时限。第三方组件仍由各自上游维护。

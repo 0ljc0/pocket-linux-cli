@@ -24,6 +24,6 @@ sha256sum -c SHA256SUMS
 
 ## GitHub 操作
 
-在 `0ljc0/pocket-linux-cli` 的 Releases 页面创建 pre-release（建议标签 `v0.2.0-rc.1`，如已使用则按实际发布版本选择新标签），填写 [发行说明](RELEASE_NOTES.md)，先保存草稿。只有检查全部满足时才添加 APK、SHA256SUMS 和实际所需的许可/对应源码资产并发布。源码归档由 GitHub 自动生成。不要把 Release 资产误提交进源码仓库。
+在 `0ljc0/pocket-linux-cli` 的 Releases 页面创建 pre-release（建议标签 `v0.2.0-rc.1`，如已使用则按实际发布版本选择新标签），填写 [CHANGELOG](../CHANGELOG.md)，先保存草稿。只有检查全部满足时才添加 APK、SHA256SUMS 和实际所需的许可/对应源码资产并发布。源码归档由 GitHub 自动生成。不要把 Release 资产误提交进源码仓库。
 
 发布后下载公开 APK 校验 SHA-256，确认签名和安装体验；如发现重大错误或许可缺失，及时暂停该资产分发并更正。本文未实际生成 APK 或许可资产，也未执行发布操作。

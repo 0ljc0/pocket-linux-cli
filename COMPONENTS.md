@@ -12,4 +12,4 @@
 | PTY | `android/app/src/main/cpp/pocket_pty.c`，使用 Android NDK 28.2.13676358，API 24，16 KiB 对齐，本地重新构建。 |
 | Flutter terminal | xterm.dart 4.0.0，`pubspec.lock` 固定依赖。 |
 
-原始来源记录见 [COMPONENTS-rc1.md](docs/history/COMPONENTS-rc1.md)；旧包的校验记录见 [package.txt](checks/results/package.txt)。公共源码与本地资源的许可边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。历史上游链接可能失效；本项目不提供未经授权的镜像或替代下载地址。
+版本来源与校验结果见 [测试报告](docs/TEST_REPORT.md)。公共源码与本地资源的许可边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。历史上游链接可能失效；本项目不提供未经授权的镜像或替代下载地址。
