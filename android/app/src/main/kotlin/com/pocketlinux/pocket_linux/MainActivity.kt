@@ -17,12 +17,19 @@ class MainActivity : FlutterActivity() {
     private var waiting: Pair<String,MethodChannel.Result>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CliRuntime.activityCreated(applicationContext)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
     }
 
+    override fun onRestart() {
+        CliRuntime.foreground()
+        super.onRestart()
+    }
+
     override fun dump(prefix: String, fd: FileDescriptor?, writer: PrintWriter, args: Array<out String>?) {
         writer.println(prefix+"PocketSession "+CliRuntime.health())
+        writer.println(CliRuntime.performance())
         super.dump(prefix,fd,writer,args)
     }
 
@@ -67,7 +74,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         cli=MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"pocket_linux/cli").also {
-            CliRuntime.connect(applicationContext,it,::exportReport)
+            CliRuntime.connect(applicationContext,it,::exportReport) { reportFullyDrawn() }
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pocket_linux/ubuntu")

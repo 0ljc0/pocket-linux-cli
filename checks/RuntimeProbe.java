@@ -31,6 +31,11 @@ public final class RuntimeProbe {
     }
     public static void main(String[] a)throws Exception {
         File stage=new File(WD,"data/cli/system");
+        if(a.length > 0 && "repeat".equals(a[0])){
+            if(!new File(stage,".pocket-linux").isFile()) throw new IOException("No fixture");
+            exercise();
+            return;
+        }
         if (!stage.mkdirs())throw new IOException("Use a fresh test directory");
         UbuntuImage.extract(new File(WD,"ubuntu-arm64.tgz"),stage,new UbuntuImage.Fs(){
             public void link(String dst,File f)throws Exception{Os.symlink(dst,f.getPath());}
@@ -63,6 +68,10 @@ public final class RuntimeProbe {
         p.closeMaster(fd);
         if(rc!=0||!out.contains("23 76"))throw new IOException("stty failed "+rc);
         System.out.println("stty 23 76 OK");
+        exercise();
+    }
+    static void exercise() throws Exception {
+        CliEnvironment env = new CliEnvironment(new TestContext());
         CliSession runner=new CliSession(env,()->false,
             (s,b)->{System.out.println("stage "+s);return Unit.INSTANCE;},
             data->Unit.INSTANCE,s->{System.out.println(s);return Unit.INSTANCE;});
@@ -74,7 +83,10 @@ public final class RuntimeProbe {
             Problem expected=(Problem)error;
             if(!expected.getCode().equals("NET"))throw new IOException("unexpected "+expected.getCode());
             System.out.println("no network, expected NET");
+            env.getTrace().finish("NET");
+            System.out.println(env.getTrace().render());
         }
+        if(new File(WD,"measure_only").isFile()) return;
         Method probe=CliSession.class.getDeclaredMethod("localStatus",boolean.class);
         probe.setAccessible(true);
         for (int i=1;i<=3;i++){

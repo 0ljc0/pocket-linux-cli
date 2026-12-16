@@ -2,7 +2,7 @@
 
 **Project name: Pocket Linux CLI**
 
-![Version](https://img.shields.io/badge/version-0.2.0--rc.1-orange)
+![Version](https://img.shields.io/badge/version-0.2.0--fast.1-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Status](https://img.shields.io/badge/status-experimental-lightgrey)
@@ -114,14 +114,14 @@ flowchart TD
 
 ## Version and validation status
 
-Current version: **0.2.0-rc.1 (build 21, experimental release
-candidate)**
+Current version: **0.2.0-fast.1 (build 22, experimental performance build)**
 
-On December 15, 2026, maintainer 0ljc0 reported that the application had
-been tested on a physical Android phone and was usable. The public test
-record does not yet include the exact device model, Android version, APK
-SHA-256, or per-test results for QR authorization, bidirectional
-messaging, cold-start session restoration and offline recovery.
+This build adds startup tracing, reuse of successful environment verification results, fewer PRoot process launches, and foreground session reuse. In an offline Android ARM64 emulator component test, median time from TUI launch to an interactive conversation list decreased from 6421.5 ms to 1408.0 ms. This is not an end-to-end physical-device result. QR authorization, online synchronization, upgrade behavior, and device-specific startup performance still require physical-device validation.
+
+- [Startup performance and regression report](docs/FAST_START.md)
+- [Changelog](CHANGELOG.md)
+
+On December 15, 2026, maintainer 0ljc0 confirmed that the application had been tested and was usable on a physical Android phone. The 0.2.0-fast.1 startup work has passed offline component-level tests in an Android ARM64 emulator, but no end-to-end physical-device performance results are available yet. QR authorization, bidirectional messaging, online authorization expiry, offline recovery, in-place upgrade, and cold-start/background-resume timings still require the physical-device checks described in the report.
 
 Earlier development checks included ARM64 APK packaging, image
 extraction, offline PTY tests and Flutter tests. An emulator previously

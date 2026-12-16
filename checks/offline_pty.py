@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as d:
     def start():
         os.setsid()
         fcntl.ioctl(0,termios.TIOCSCTTY,0)
-    proc=subprocess.Popen(cmd+['tui','--offline'],stdin=slave,stdout=slave,stderr=slave,preexec_fn=start,env={**os.environ,'TERM':'xterm-256color','COLORFGBG':'15;0','GOMAXPROCS':'2'})
+    proc=subprocess.Popen(cmd+['tui','--offline'],stdin=slave,stdout=slave,stderr=slave,preexec_fn=start,env={'HOME':d,'PATH':os.environ['PATH'],'LANG':'C.UTF-8','TERM':'tmux-256color','COLORTERM':'truecolor','COLORFGBG':'15;0','GOMAXPROCS':'2'})
     os.close(slave)
     def expect(pattern,tm=15):
         end=time.monotonic()+tm
@@ -44,7 +44,10 @@ with tempfile.TemporaryDirectory() as d:
     try:
         first=expect(b'sample42')
         assert b'\x1b[?1049h' in first
-        print('PASS: real PTY, alternate screen, offline conversation')
+        assert b'\x1b]11;?' not in first and b'\x1b[6n' not in first
+        assert b'CONVERSATIONS' in first and b'WeChat' in first
+        assert b'38;2;' in first
+        print('PASS: real PTY, truecolor, alternate screen, offline conversation, no OSC delay')
         resize(40,26)
         expect(b'Resize the terminal')
         resize(68,22)

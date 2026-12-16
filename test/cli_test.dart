@@ -148,6 +148,82 @@ void main() {
     expect(find.byType(TerminalView), findsNothing);
     expect(find.text('恢复运行'), findsOneWidget);
   });
+  testWidgets('frame requires visible TUI, resume keeps terminal and session', (
+    t,
+  ) async {
+    size(t);
+    await t.pumpWidget(const PocketLinuxApp());
+    await emit('state', {'phase': 'chat', 'id': 8, 'run': 11});
+    await emit('data', utf8.encode('\x1b[?1049h'));
+    await t.pump();
+    final term = t.widget<TerminalView>(find.byType(TerminalView)).terminal;
+    final frames = calls.where((c) => c.method == 'frame');
+    expect(frames, isEmpty);
+    await emit('data', utf8.encode('WeChat\r\nCONVERS'));
+    await t.pump();
+    expect(frames, isEmpty);
+    await emit('data', utf8.encode('ATIONS\r\nfixture'));
+    await t.pump();
+    expect(frames.single.arguments, {'id': 8, 'run': 11});
+    await emit('data', utf8.encode('buffered'));
+    await t.pump();
+    expect(frames.length, 1);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await emit('frameRequest', {'id': 8, 'run': 12});
+    await t.pump();
+    expect(frames.length, 1);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    expect(frames.last.arguments, {'id': 8, 'run': 12});
+    expect(frames.length, 2);
+    expect(
+      identical(
+        t.widget<TerminalView>(find.byType(TerminalView)).terminal,
+        term,
+      ),
+      isTrue,
+    );
+    expect(term.buffer.getText(), contains('buffered'));
+    await emit('frameRequest', {'id': 7, 'run': 13});
+    await t.pump();
+    expect(frames.length, 2);
+    expect(calls.where((c) => c.method == 'attach').length, 1);
+    expect(
+      calls.where((c) => ['start', 'repair', 'login'].contains(c.method)),
+      isEmpty,
+    );
+  });
+
+  testWidgets('late frame cannot acknowledge superseded session', (t) async {
+    size(t);
+    await t.pumpWidget(const PocketLinuxApp());
+    await emit('state', {'phase': 'chat', 'id': 1, 'run': 1});
+    await emit('data', utf8.encode('WeChat\r\nCONVERSATIONS'));
+    await phase(t, 'stopped', id: 2);
+    expect(calls.where((c) => c.method == 'frame'), isEmpty);
+    expect(find.byType(TerminalView), findsNothing);
+    await t.tap(find.text('恢复运行'));
+    await t.pump();
+    expect(calls.last.method, 'start');
+  });
+
+  testWidgets('repair needs confirmation and does not log out', (t) async {
+    size(t);
+    await t.pumpWidget(const PocketLinuxApp());
+    await phase(t, 'error', code: 'VERSION');
+    await t.tap(find.byTooltip('更多操作'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('修复环境'));
+    await t.pumpAndSettle();
+    expect(calls.where((c) => c.method == 'repair'), isEmpty);
+    await t.tap(find.text('修复环境'));
+    await t.pumpAndSettle();
+    expect(calls.last.method, 'repair');
+    expect(calls.where((c) => c.method == 'logout'), isEmpty);
+  });
+
   test('paste filters control characters and embedded escape sequences', () {
     expect(asDraft('a\r\nb\u001b[201~\x11'), '\x1b[200~a\nb[201~\x1b[201~');
   });

@@ -4,7 +4,7 @@ homepage: https://github.com/0ljc0/pocket-linux-cli
 repository: https://github.com/0ljc0/pocket-linux-cli
 issue_tracker: https://github.com/0ljc0/pocket-linux-cli/issues
 publish_to: none
-version: 0.2.0-rc.1+21
+version: 0.2.0-fast.1+22
 
 environment:
   sdk: ^3.12.2

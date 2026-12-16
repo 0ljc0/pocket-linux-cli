@@ -15,6 +15,8 @@ internal class CliSession(
     private val output: (ByteArray) -> Unit,
     private val record: (String) -> Unit
 ) {
+    private val trace get() = env.trace
+    fun canWrite() = accepting && !canceled()
     @Volatile var dimensions = 80 to 28
     @Volatile var redraw = false
     @Volatile private var accepting=false
@@ -53,6 +55,7 @@ internal class CliSession(
                 if(png.size>32 && png[0]==0x89.toByte() &&
                     String(png,1,3,Charsets.US_ASCII)=="PNG" &&
                     String(png,png.size-8,4,Charsets.US_ASCII)=="IEND"){
+                    trace.mark("to_qr")
                     shown=true
                     state("qr",png)
                 }
@@ -65,8 +68,15 @@ internal class CliSession(
         val ui=mode==Mode.CHAT
         var size=dimensions
         // stdout of the bounded sync may contain messages. Discard it before reading.
-        val handle=Pty.spawn(env.command(program),env.variables(),size.first,size.second,mode==Mode.CHECK)
+        val args = env.command(program)
+        val vars = env.variables()
+        val started = trace.start()
+        val handle = trace.time("proot.spawn") {
+            Pty.spawn(args, vars, size.first, size.second, mode==Mode.CHECK)
+        }
         if(handle<0){record("pty errno "+ -handle);throw Problem("PTY")}
+        trace.count("spawn")
+        if(mode==Mode.CHECK)trace.count("read")
         val pid=(handle ushr 32).toInt()
         val fd=handle.toInt()
         val buf=ByteArray(16384)
@@ -76,6 +86,7 @@ internal class CliSession(
         var position=0
         var tail=""
         var active=false
+        var firstOutput=true
         try {
             while(true){
                 checkActive()
@@ -107,6 +118,10 @@ internal class CliSession(
                 val delay=if(!ui)100 else if(pending!=null||keys.isNotEmpty()) 2 else 25
                 val n=Pty.receive(fd,buf,delay)
                 if(n>0){
+                    if(firstOutput){
+                        firstOutput=false
+                        trace.elapsed("first_byte."+mode.name.lowercase(), started)
+                    }
                     if(ui){
                         if(!active){
                             // Detect the alternate screen using reversible one-byte decoding
@@ -114,6 +129,7 @@ internal class CliSession(
                             tail=(tail+String(buf,0,n,Charsets.ISO_8859_1)).takeLast(32768)
                             val start=tail.indexOf("\u001b[?1049h")
                             if(start>=0){
+                                trace.elapsed("tui.tty", started)
                                 accepting=true
                                 active=true
                                 step("chat")
@@ -129,6 +145,7 @@ internal class CliSession(
                 if(n<0)Thread.sleep(15)
             }
         } finally {
+            if(ui && !active)trace.elapsed("tui.aborted", started)
             accepting=false
             try { if(exit==Pty.RUNNING)shutdown(pid,fd,active) }
             finally { Pty.closeMaster(fd);keys.clear() }
@@ -176,21 +193,23 @@ internal class CliSession(
     }
     private fun checkSaved(): Boolean {
         step("sync")
-        val check=runChild(cli("read","--json"),Mode.CHECK,75000)
-        if(check.code==0)return true
-        if(check.tail.contains("session may need login again") ||
-           check.tail.contains("not logged in natively") ||
-           check.tail.contains("native account logged out"))return false
-        if(check.tail.contains("reader") || check.tail.contains("busy"))throw Problem("BUSY")
-        if(check.tail.contains("native sync status"))throw Problem("SYNC_REJECT")
-        throw Problem("SYNC_WAIT")
+        val check=trace.time("sync.read") { runChild(cli("read","--json"),Mode.CHECK,75000) }
+        return when (BootPolicy.sync(check.code,check.tail)) {
+            BootPolicy.Sync.ACCEPT -> true
+            BootPolicy.Sync.LOGIN -> false
+            BootPolicy.Sync.BUSY -> throw Problem("BUSY")
+            BootPolicy.Sync.REJECT -> throw Problem("SYNC_REJECT")
+            BootPolicy.Sync.STATUS -> throw Problem("STATUS")
+            BootPolicy.Sync.WAIT -> throw Problem("SYNC_WAIT")
+        }
     }
     private fun login(){
+        trace.count("qr")
         step("request")
         env.newLogin()
         try{
-            val login=runChild(cli("login","--qr",CliEnvironment.QR,"--timeout","3m",
-                login=true),Mode.LOGIN,200000)
+            val login=trace.time("login.qr_wait") { runChild(cli("login","--qr",CliEnvironment.QR,"--timeout","3m",
+                login=true),Mode.LOGIN,200000) }
             if(login.code!=0)throw Problem(when{
                 login.tail.contains("phone/LAN")->"CHALLENGE"
                 login.tail.contains("rejected or expired")->"EXPIRED"
@@ -203,7 +222,7 @@ internal class CliSession(
                 else->"PAIR"
             })
             step("approved")
-            demand(localStatus(true),"STATE")
+            demand(trace.time("login.confirm") { localStatus(true) },"STATE")
             checkActive()
             env.acceptLogin()
         }finally{env.clearPending()}
@@ -214,19 +233,36 @@ internal class CliSession(
             step("signedOut")
             return
         }
-        env.install(action=="repair",::checkActive,::step)
-        step("ubuntu")
-        val arch=runChild(listOf("/usr/bin/dpkg","--print-architecture"),Mode.PROBE,45000)
-        demand(arch.code==0 && arch.tail.lines().any{it.trim()=="arm64"},"DISTRO")
-        record("Ubuntu 24.04 / dpkg arm64 OK")
-        val version=runChild(cli("version"),Mode.PROBE,35000)
-        demand(version.code==0 && version.tail.contains("wechat-cli 0.3.0"),"VERSION")
-        record("wechat-cli 0.3.0 / SHA-256 OK")
+        val verified = trace.time("environment") {
+            env.install(action=="repair",::checkActive,::step)
+        }
+        if (!verified) {
+            step("ubuntu")
+            val arch=trace.time("ubuntu.arch") {
+                runChild(listOf("/usr/bin/dpkg","--print-architecture"),Mode.PROBE,45000)
+            }
+            demand(arch.code==0 && arch.tail.lines().any{it.trim()=="arm64"},"DISTRO")
+            record("Ubuntu 24.04 / dpkg arm64 OK")
+            val version=trace.time("cli.version") {
+                runChild(cli("version"),Mode.PROBE,35000)
+            }
+            demand(version.code==0 && version.tail.contains("wechat-cli 0.3.0"),"VERSION")
+            record("wechat-cli 0.3.0 / SHA-256 OK")
+            checkActive()
+            trace.time("receipt") { env.commitVerification() }
+        } else {
+            trace.count("hit")
+            record("SHA-256 OK / reused dpkg arm64 + CLI version")
+        }
         step("checking")
-        val saved=localStatus()
+        val candidate = trace.time("login.local") { action!="login" && env.hasCandidate() }
         checkActive()
         demand(env.networkAvailable(),"NET")
-        if(action=="login" || !saved || !checkSaved())login()
+        // Never authorize the TUI from a file or environment receipt. A saved
+        // profile must pass a single bounded read. An explicit QR login uses
+        // the original separate directory and status verification.
+        if(!candidate || !checkSaved()) login()
+        trace.mark("to_opening")
         step("opening")
         val end=runChild(cli("tui"),Mode.CHAT,60000)
         demand(end.code==0,"CLOSED")

@@ -20,7 +20,7 @@ class PocketLinuxApp extends StatelessWidget {
       brightness: Brightness.light,
     );
     return MaterialApp(
-      title: 'Pocket Linux CLI',
+      title: '终端版微信 · 实验版',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -60,7 +60,7 @@ class SessionPage extends StatefulWidget {
   State<SessionPage> createState() => _SessionPageState();
 }
 
-class _SessionPageState extends State<SessionPage> {
+class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   static const channel = MethodChannel('pocket_linux/cli');
   String phase = 'device';
   String? code;
@@ -71,22 +71,76 @@ class _SessionPageState extends State<SessionPage> {
   bool get chat => phase == 'chat';
   bool get stopped => phase == 'signedOut' || phase == 'stopped';
   int lastNotice = 0;
+  int? measuring;
+  bool listSeen = false;
+  bool queued = false;
+  bool foreground = true;
+
+  // The alternate-screen escape alone can precede the first actual view.
+  // Acknowledge after a frame with rendered TUI content, not on method receipt.
+  void _checkFrame() {
+    if (queued || measuring == null || !foreground || !chat) return;
+    queued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      queued = false;
+      final token = measuring;
+      final terminal = term;
+      if (!mounted ||
+          !foreground ||
+          token == null ||
+          terminal == null ||
+          !chat ||
+          terminal.viewWidth < 64 ||
+          terminal.viewHeight < 18 ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (!listSeen) {
+        final text = terminal.buffer.getText();
+        if (!text.contains('CONVERSATIONS') || !text.contains('WeChat')) return;
+        listSeen = true;
+      }
+      measuring = null;
+      unawaited(_ackFrame(epoch, token));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _ackFrame(int id, int run) async {
+    try {
+      await channel.invokeMethod<void>('frame', {'id': id, 'run': run});
+    } on Exception {
+      // A missing diagnostic channel must not interrupt an interactive terminal.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    if (foreground) _checkFrame();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     channel.setMethodCallHandler(_event);
     unawaited(_command('attach'));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     channel.setMethodCallHandler(null);
     _discard();
     super.dispose();
   }
 
   void _discard() {
+    measuring = null;
+    listSeen = false;
     term?.onOutput = null;
     term?.onResize = null;
     decoder?.close();
@@ -96,8 +150,19 @@ class _SessionPageState extends State<SessionPage> {
 
   Future<void> _event(MethodCall call) async {
     if (!mounted) return;
+    if (call.method == 'frameRequest') {
+      final request = call.arguments as Map;
+      if (chat && request['id'] == epoch) {
+        measuring = request['run'] as int?;
+        _checkFrame();
+      }
+      return;
+    }
     if (call.method == 'data') {
-      if (chat) decoder?.add(call.arguments as Uint8List);
+      if (chat) {
+        decoder?.add(call.arguments as Uint8List);
+        _checkFrame();
+      }
       return;
     }
     if (call.method != 'state') return;
@@ -114,6 +179,7 @@ class _SessionPageState extends State<SessionPage> {
         allowMalformed: true,
       ).startChunkedConversion(_TerminalText(target));
       term = target;
+      measuring = value['run'] as int?;
     }
     final previous = qr;
     setState(() {
@@ -122,6 +188,7 @@ class _SessionPageState extends State<SessionPage> {
       code = value['code'] as String?;
       qr = value['qr'] as Uint8List?;
     });
+    if (chat) _checkFrame();
     if (previous != null && !identical(previous, qr)) {
       unawaited(MemoryImage(previous).evict());
     }
@@ -221,7 +288,7 @@ class _SessionPageState extends State<SessionPage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                '仅记录设备参数、运行阶段与错误码。请勿分享登录码或聊天画面。',
+                '包含启动耗时、设备参数、运行阶段与错误码。请勿分享登录码或聊天画面。',
                 style: TextStyle(height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -301,8 +368,8 @@ class _SessionPageState extends State<SessionPage> {
     if (op == 'help') {
       showAboutDialog(
         context: context,
-        applicationName: 'Pocket Linux CLI',
-        applicationVersion: '0.2.0-rc.1  ·  ARM64',
+        applicationName: '终端版微信 · 实验版',
+        applicationVersion: '0.2.0-fast.1  ·  ARM64',
         children: const [
           Text(
             '本机运行第三方 wechat-cli，使用实验性平板登录。其他设备能否同时在线和可同步的历史范围由微信决定。遇到陌生登录提示请取消。',
@@ -369,7 +436,7 @@ class _SessionPageState extends State<SessionPage> {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                chat ? '微信终端' : 'Pocket Linux',
+                '终端版微信',
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
@@ -380,7 +447,7 @@ class _SessionPageState extends State<SessionPage> {
             if (!chat) ...[
               const SizedBox(width: 6),
               const Text(
-                'CLI',
+                '实验版',
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,

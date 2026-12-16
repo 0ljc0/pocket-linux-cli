@@ -1,8 +1,8 @@
 # 终端版微信（Terminal WeChat）
 
-**项目名：Pocket Linux CLI**
+**工程仓库名：pocket-linux-cli**
 
-![Version](https://img.shields.io/badge/version-0.2.0--rc.1-orange)
+![Version](https://img.shields.io/badge/version-0.2.0--fast.1-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Status](https://img.shields.io/badge/status-experimental-lightgrey)
@@ -99,12 +99,14 @@ flowchart TD
 
 ## 当前版本与验证状态
 
-当前版本：**0.2.0-rc.1（build 21，实验候选版）**
+当前版本：**0.2.0-fast.1（build 22，启动性能实验版）**
 
-2026 年 12 月 15 日，开发者 0ljc0 确认已在 Android
-手机上完成实机验证，并反馈软件可用。当前公开记录尚未包含完整的设备型号、Android
-版本、APK SHA-256
-及二维码授权、双向消息、冷启动登录状态恢复、断网恢复等逐项测试记录。
+本版本增加启动阶段计时、环境验证结果复用、PRoot 子进程精简和前后台会话复用。Android ARM64 模拟器离线分段测试中，TUI 到会话列表可操作的 P50 从 6421.5 ms 降至 1408.0 ms。该数据不代表真机端到端启动时间；扫码、线上消息同步、覆盖升级和不同设备的启动表现仍需真机验收。
+
+- [启动性能优化与回归报告](docs/FAST_START.md)
+- [变更记录](CHANGELOG.md)
+
+2026 年 12 月 15 日，开发者 0ljc0 确认已在 Android 手机上实机验证软件可用。0.2.0-fast.1 的启动性能专项测试已完成模拟器离线分段验证，但尚未形成真机端到端性能数据。扫码授权、双向消息、线上授权失效、断网恢复、覆盖升级及冷启动/后台恢复耗时仍需按报告中的步骤验收。
 
 此前的开发测试还包括 ARM64 APK 构建、镜像解包、离线 PTY 测试和 Flutter
 测试；模拟器曾安装 APK
