@@ -238,16 +238,12 @@ void main() {
     expect(asDraft('a\r\nb\u001b[201~\x11'), '\x1b[200~a\nb[201~\x1b[201~');
   });
 
-
   testWidgets('terminal surface uses hardware keyboard only', (t) async {
     size(t);
     await t.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChatTerminal(
-            terminal: Terminal(),
-            send: (_) async {},
-          ),
+          body: ChatTerminal(terminal: Terminal(), send: (_) async {}),
         ),
       ),
     );
@@ -256,8 +252,9 @@ void main() {
     expect(find.byTooltip('打开键盘'), findsOneWidget);
   });
 
-
-  testWidgets('only a visible login QR enables screenshot protection', (t) async {
+  testWidgets('only a visible login QR enables screenshot protection', (
+    t,
+  ) async {
     size(t);
     await t.pumpWidget(const PocketLinuxApp());
     final pixel = base64Decode(
@@ -265,16 +262,10 @@ void main() {
     );
     await phase(t, 'qr', qr: pixel);
     await t.pump();
-    expect(
-      securityCalls.last.arguments,
-      {'enabled': true},
-    );
+    expect(securityCalls.last.arguments, {'enabled': true});
 
     await phase(t, 'chat', id: 2);
     await t.pump();
-    expect(
-      securityCalls.last.arguments,
-      {'enabled': false},
-    );
+    expect(securityCalls.last.arguments, {'enabled': false});
   });
 }
