@@ -23,6 +23,15 @@ internal fun unpackUbuntu(archive: File, stage: File, emit: (Int) -> Unit) {
     })
 }
 
+/**
+ * Read the current Android device time zone instead of retaining a stale
+ * java.util.TimeZone cache after the user changes the system time zone.
+ */
+internal fun phoneTimeZoneId(): String {
+    java.util.TimeZone.setDefault(null)
+    return java.util.TimeZone.getDefault().id
+}
+
 internal class CliEnvironment(private val context: Context) {
     companion object {
         // termenv 0.16.0 asks xterm for OSC 11 + DSR before Bubble Tea enters
@@ -307,7 +316,7 @@ internal class CliEnvironment(private val context: Context) {
             "-b",home.path+":/root","-b",dns.path+":/etc/resolv.conf",
             "/usr/bin/env","-i","HOME=/root","XDG_CONFIG_HOME=/root/.config",
             "TERM=$TERMINAL","COLORTERM=truecolor","COLORFGBG=15;0","LANG=C.UTF-8",
-            "LC_ALL=C.UTF-8","TZ="+java.util.TimeZone.getDefault().id,"GOMAXPROCS=2","GODEBUG=netdns=go",
+            "LC_ALL=C.UTF-8","TZ="+phoneTimeZoneId(),"GOMAXPROCS=2","GODEBUG=netdns=go",
             "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt","TMPDIR=/tmp",
             "PATH=/usr/local/bin:/usr/bin:/bin")+program).toTypedArray()
     }

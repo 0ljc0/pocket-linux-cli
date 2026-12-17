@@ -9,11 +9,18 @@ import 'package:xterm/xterm.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const ch = MethodChannel('pocket_linux/cli');
+  const security = MethodChannel('pocket_linux/security');
+  final securityCalls = <MethodCall>[];
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final calls = <MethodCall>[];
   setUp(() {
     calls.clear();
+    securityCalls.clear();
+    messenger.setMockMethodCallHandler(security, (call) async {
+      securityCalls.add(call);
+      return null;
+    });
     messenger.setMockMethodCallHandler(ch, (call) async {
       calls.add(call);
       if (call.method == 'diagnostics') {
@@ -23,7 +30,10 @@ void main() {
       return null;
     });
   });
-  tearDown(() => messenger.setMockMethodCallHandler(ch, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(ch, null);
+    messenger.setMockMethodCallHandler(security, null);
+  });
   Future<void> emit(String method, Object args) async {
     await messenger.handlePlatformMessage(
       ch.name,
@@ -226,5 +236,45 @@ void main() {
 
   test('paste filters control characters and embedded escape sequences', () {
     expect(asDraft('a\r\nb\u001b[201~\x11'), '\x1b[200~a\nb[201~\x1b[201~');
+  });
+
+
+  testWidgets('terminal surface uses hardware keyboard only', (t) async {
+    size(t);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatTerminal(
+            terminal: Terminal(),
+            send: (_) async {},
+          ),
+        ),
+      ),
+    );
+    final view = t.widget<TerminalView>(find.byType(TerminalView));
+    expect(view.hardwareKeyboardOnly, isTrue);
+    expect(find.byTooltip('打开键盘'), findsOneWidget);
+  });
+
+
+  testWidgets('only a visible login QR enables screenshot protection', (t) async {
+    size(t);
+    await t.pumpWidget(const PocketLinuxApp());
+    final pixel = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvXAAAAAElFTkSuQmCC',
+    );
+    await phase(t, 'qr', qr: pixel);
+    await t.pump();
+    expect(
+      securityCalls.last.arguments,
+      {'enabled': true},
+    );
+
+    await phase(t, 'chat', id: 2);
+    await t.pump();
+    expect(
+      securityCalls.last.arguments,
+      {'enabled': false},
+    );
   });
 }

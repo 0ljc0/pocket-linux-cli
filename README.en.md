@@ -2,7 +2,7 @@
 
 **Project name: Pocket Linux CLI**
 
-![Version](https://img.shields.io/badge/version-0.2.0--fast.1-orange)
+![Version](https://img.shields.io/badge/version-0.2.0--fast.2-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Status](https://img.shields.io/badge/status-experimental-lightgrey)
@@ -114,7 +114,7 @@ flowchart TD
 
 ## Version and validation status
 
-Current version: **0.2.0-fast.1 (build 22, experimental performance build)**
+Current version: **0.2.0-fast.2 (build 23, interaction and time-zone update)**
 
 This build adds startup tracing, reuse of successful environment verification results, fewer PRoot process launches, and foreground session reuse. In an offline Android ARM64 emulator component test, median time from TUI launch to an interactive conversation list decreased from 6421.5 ms to 1408.0 ms. This is not an end-to-end physical-device result. QR authorization, online synchronization, upgrade behavior, and device-specific startup performance still require physical-device validation.
 

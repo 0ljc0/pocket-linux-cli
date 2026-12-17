@@ -2,7 +2,7 @@
 
 **工程仓库名：pocket-linux-cli**
 
-![Version](https://img.shields.io/badge/version-0.2.0--fast.1-orange)
+![Version](https://img.shields.io/badge/version-0.2.0--fast.2-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Status](https://img.shields.io/badge/status-experimental-lightgrey)
@@ -99,7 +99,9 @@ flowchart TD
 
 ## 当前版本与验证状态
 
-当前版本：**0.2.0-fast.1（build 22，启动性能实验版）**
+当前版本：**0.2.0-fast.2（build 23，交互与时间同步优化版）**
+
+本版本改进：终端点击不再直接调出软键盘，统一通过底部键盘按钮输入；登录二维码页面启用截屏保护，聊天页面允许截屏；Android 手机系统时钟由宿主 Linux 内核提供；手机当前时区通过 `TZ` 传递给 CLI 与 Ubuntu 图形运行环境。运行中的终端进程不会动态改变环境变量，修改手机时区后重新启动终端会应用新时区。
 
 本版本增加启动阶段计时、环境验证结果复用、PRoot 子进程精简和前后台会话复用。Android ARM64 模拟器离线分段测试中，TUI 到会话列表可操作的 P50 从 6421.5 ms 降至 1408.0 ms。该数据不代表真机端到端启动时间；扫码、线上消息同步、覆盖升级和不同设备的启动表现仍需真机验收。
 

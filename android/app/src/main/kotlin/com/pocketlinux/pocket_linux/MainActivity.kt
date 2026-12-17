@@ -18,7 +18,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CliRuntime.activityCreated(applicationContext)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
     }
 
@@ -76,6 +76,22 @@ class MainActivity : FlutterActivity() {
         cli=MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"pocket_linux/cli").also {
             CliRuntime.connect(applicationContext,it,::exportReport) { reportFullyDrawn() }
         }
+
+        // Screenshot protection is enabled only while a live login QR is shown.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pocket_linux/security")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setSecure") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                if (enabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                result.success(null)
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pocket_linux/ubuntu")
             .setMethodCallHandler { call, result ->

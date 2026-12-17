@@ -140,7 +140,7 @@ internal object UbuntuRuntime {
             File(native, "libpocket_proot.so").absolutePath,
             "--kill-on-exit", "--link2symlink", "-0", "-r", root.absolutePath, "-w", "/root",
             "-b", "/dev", "-b", "/proc", "-b", "${resolver.absolutePath}:/etc/resolv.conf",
-            "/usr/bin/env", "-i", "HOME=/root", "TERM=dumb",
+            "/usr/bin/env", "-i", "HOME=/root", "TERM=dumb", "TZ=${phoneTimeZoneId()}",
             "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "/bin/bash", "--noprofile", "--norc", "-c",
             "cat /etc/os-release && dpkg --print-architecture && echo $READY && exec /bin/bash --noprofile --norc",

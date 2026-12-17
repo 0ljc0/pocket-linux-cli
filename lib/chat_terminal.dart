@@ -52,7 +52,6 @@ class _ChatState extends State<ChatTerminal> {
 
   @override
   Widget build(BuildContext context) {
-    final ime = MediaQuery.viewInsetsOf(context).bottom > 0;
     Widget button(String label, IconData icon, VoidCallback action) =>
         IconButton(
           tooltip: label,
@@ -106,6 +105,7 @@ class _ChatState extends State<ChatTerminal> {
                         widget.terminal,
                         key: _view,
                         autofocus: false,
+                        hardwareKeyboardOnly: true,
                         deleteDetection: true,
                         keyboardType: TextInputType.text,
                         padding: EdgeInsets.zero,
@@ -125,21 +125,9 @@ class _ChatState extends State<ChatTerminal> {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              button(
-                ime ? '收起键盘' : '打开键盘',
-                ime
-                    ? Icons.keyboard_hide_outlined
-                    : Icons.keyboard_alt_outlined,
-                () {
-                  if (ime) {
-                    _view.currentState?.closeKeyboard();
-                    FocusScope.of(context).unfocus();
-                  } else {
-                    _view.currentState?.requestKeyboard();
-                  }
-                },
-              ),
-              button('编辑多行文字', Icons.edit_note_rounded, _compose),
+              // The terminal itself accepts hardware keys only. Mobile IME
+              // is opened deliberately through this toolbar action.
+              button('打开键盘', Icons.keyboard_alt_outlined, _compose),
               button('查找会话', Icons.search_rounded, () => widget.send('\x0b')),
               button(
                 '上一会话',

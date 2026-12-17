@@ -62,6 +62,7 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   static const channel = MethodChannel('pocket_linux/cli');
+  static const securityChannel = MethodChannel('pocket_linux/security');
   String phase = 'device';
   String? code;
   int epoch = -1;
@@ -106,6 +107,19 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  Future<void> _setWindowSecure(bool enabled) async {
+    try {
+      await securityChannel.invokeMethod<void>(
+        'setSecure',
+        {'enabled': enabled},
+      );
+    } on PlatformException {
+      // Security bridge failures must not interrupt the terminal session.
+    } on MissingPluginException {
+      // Allows the Flutter layer to run against an older Android host.
+    }
+  }
+
   Future<void> _ackFrame(int id, int run) async {
     try {
       await channel.invokeMethod<void>('frame', {'id': id, 'run': run});
@@ -117,7 +131,10 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
-    if (foreground) _checkFrame();
+    if (foreground) {
+      unawaited(_setWindowSecure(phase == 'qr' && qr != null));
+      _checkFrame();
+    }
   }
 
   @override
@@ -188,6 +205,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       code = value['code'] as String?;
       qr = value['qr'] as Uint8List?;
     });
+    // Only the actual QR-code screen is protected. Once the QR disappears,
+    // screenshots and screen sharing are available in chat and other pages.
+    unawaited(_setWindowSecure(next == 'qr' && value['qr'] is Uint8List));
     if (chat) _checkFrame();
     if (previous != null && !identical(previous, qr)) {
       unawaited(MemoryImage(previous).evict());
@@ -369,7 +389,7 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       showAboutDialog(
         context: context,
         applicationName: '终端版微信 · 实验版',
-        applicationVersion: '0.2.0-fast.1  ·  ARM64',
+        applicationVersion: '0.2.0-fast.2  ·  ARM64',
         children: const [
           Text(
             '本机运行第三方 wechat-cli，使用实验性平板登录。其他设备能否同时在线和可同步的历史范围由微信决定。遇到陌生登录提示请取消。',

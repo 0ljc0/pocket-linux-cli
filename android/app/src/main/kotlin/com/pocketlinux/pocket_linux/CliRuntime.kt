@@ -143,7 +143,7 @@ internal object CliRuntime {
     }
     fun health(): String=phase+(error?.let{" / "+it} ?: "")
     private fun report(app: Context): String=buildString {
-        appendLine("终端版微信 0.2.0-fast.1 / 22 · "+app.packageName)
+        appendLine("终端版微信 0.2.0-fast.2 / 23 · "+app.packageName)
         appendLine("Android API "+Build.VERSION.SDK_INT+" · "+Build.SUPPORTED_ABIS.joinToString())
         appendLine("Ubuntu Base 24.04.5 · PRoot 7266fb3 · wechat-cli 9579d94 · tablet")
         appendLine("空闲 "+StatFs(app.filesDir.path).availableBytes/1048576+" MiB   终端 "+
