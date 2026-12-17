@@ -141,7 +141,7 @@ void main() {
       expect(t.takeException(), isNull);
     }
     expect(calls.where((c) => c.method == 'resize'), isNotEmpty);
-    await t.tap(find.byTooltip('编辑多行文字'));
+    await t.tap(find.byTooltip('打开键盘'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), '第一行\n第二行');
     await t.tap(find.text('填入终端'));
