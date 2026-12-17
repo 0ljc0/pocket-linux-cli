@@ -20,6 +20,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Audit public source tree
+        run: python3 scripts/check_public_tree.py
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -49,6 +52,3 @@ jobs:
 
       - name: Unit tests
         run: flutter test --no-pub
-
-      - name: Audit public source tree
-        run: python3 scripts/check_public_tree.py
