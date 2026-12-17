@@ -1,0 +1,186 @@
+name: Android ARM64 APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a GitHub Release after a successful build
+        required: true
+        type: boolean
+        default: false
+      release_tag:
+        description: Release tag (for example v0.2.1); used only when publishing
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate required private runtime configuration
+        env:
+          RUNTIME_REPOSITORY: ${{ vars.RUNTIME_REPOSITORY }}
+          RUNTIME_RELEASE_TAG: ${{ vars.RUNTIME_RELEASE_TAG }}
+          RUNTIME_ASSET_NAME: ${{ vars.RUNTIME_ASSET_NAME }}
+          RUNTIME_REPO_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in RUNTIME_REPOSITORY RUNTIME_RELEASE_TAG RUNTIME_ASSET_NAME RUNTIME_REPO_TOKEN ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing GitHub configuration: %s\n' "${missing[*]}"
+            echo 'See docs/GITHUB_ACTIONS.md. No unsigned or incomplete APK will be published.'
+            exit 1
+          fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: stable
+          cache: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download private, pinned runtime archive
+        env:
+          GH_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_REPOSITORY: ${{ vars.RUNTIME_REPOSITORY }}
+          RUNTIME_RELEASE_TAG: ${{ vars.RUNTIME_RELEASE_TAG }}
+          RUNTIME_ASSET_NAME: ${{ vars.RUNTIME_ASSET_NAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/runtime"
+          gh release download "$RUNTIME_RELEASE_TAG" \
+            --repo "$RUNTIME_REPOSITORY" \
+            --pattern "$RUNTIME_ASSET_NAME" \
+            --dir "$RUNNER_TEMP/runtime"
+          test -s "$RUNNER_TEMP/runtime/$RUNTIME_ASSET_NAME"
+          echo "RUNTIME_ARCHIVE=$RUNNER_TEMP/runtime/$RUNTIME_ASSET_NAME" >> "$GITHUB_ENV"
+
+      - name: Import and verify runtime files
+        run: python3 scripts/import_runtime.py "$RUNTIME_ARCHIVE"
+
+      - name: Prepare verified Gradle wrapper
+        run: |
+          chmod +x android/gradlew
+          sh scripts/prepare-gradle-wrapper.sh
+          test -s android/gradle/wrapper/gradle-wrapper.jar
+
+      - name: Install Flutter packages and run tests
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
+          python3 scripts/check_public_tree.py
+
+      - name: Build ARM64 PTY library
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+        run: sh scripts/build-pty.sh
+
+      - name: Configure persistent release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/terminal-wechat-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          {
+            echo "POCKET_KEYSTORE=$KEYSTORE_PATH"
+            echo "POCKET_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "POCKET_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "POCKET_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed ARM64 APK
+        run: |
+          set -euo pipefail
+          BASE_VERSION="$(sed -n 's/^version: \([^+]*\)+.*/\1/p' pubspec.yaml)"
+          BUILD_NAME="$BASE_VERSION"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.publish_release }}" = "true" ]; then
+            TAG="${{ inputs.release_tag }}"
+            if [ -z "$TAG" ]; then echo "release_tag is required when publishing"; exit 1; fi
+            BUILD_NAME="${TAG#v}"
+          fi
+          BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))
+          flutter build apk --release --target-platform android-arm64 --no-pub \
+            --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/Terminal-WeChat-${BUILD_NAME}-arm64.apk"
+
+      - name: Verify APK and generate checksum
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          python3 scripts/verify-apk.py dist/*.apk | tee dist/BUILD-VERIFICATION.txt
+          cd dist
+          sha256sum *.apk > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-wechat-arm64-apk-${{ github.run_number }}
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS
+            dist/BUILD-VERIFICATION.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (manual opt-in only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Terminal WeChat ${{ inputs.release_tag }}
+          generate_release_notes: true
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS
+            dist/BUILD-VERIFICATION.txt
