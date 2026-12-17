@@ -109,10 +109,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
 
   Future<void> _setWindowSecure(bool enabled) async {
     try {
-      await securityChannel.invokeMethod<void>(
-        'setSecure',
-        {'enabled': enabled},
-      );
+      await securityChannel.invokeMethod<void>('setSecure', {
+        'enabled': enabled,
+      });
     } on PlatformException {
       // Security bridge failures must not interrupt the terminal session.
     } on MissingPluginException {
